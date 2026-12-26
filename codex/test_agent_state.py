@@ -66,7 +66,7 @@ class AgentStateTest(unittest.TestCase):
         self.title("codex | Ready project", "idle")
         self.wait_for(lambda: self.option("-p", "@agent_pane") == "1")
         self.assertEqual(self.option("-p", "@agent_running_pane"), "")
-        self.assertEqual(self.option("-w", "@agent_window"), "1")
+        self.wait_for(lambda: self.option("-w", "@agent_window") == "1")
 
     def test_working_idle_and_action_required_from_actual_title_events(self):
         self.title("codex | Working ⠙ project", "working")
@@ -131,9 +131,9 @@ class AgentStateTest(unittest.TestCase):
         shell_title = "import time; print(chr(27)+']0;shell'+chr(7),end='',flush=True); time.sleep(300)"
         self.tmux("respawn-pane", "-k", "-t", self.pane, shlex.join(["python3", "-u", "-c", shell_title]))
         self.wait_for(lambda: self.option("-p", "@codex_managed") == "")
-        self.assertEqual(self.option("-p", "@agent_pane"), "")
+        self.wait_for(lambda: self.option("-p", "@agent_pane") == "")
         self.wait_for(lambda: self.option("-w", "@agent_window") == "")
-        self.assertEqual(self.option("-w", "@agent_running"), "")
+        self.wait_for(lambda: self.option("-w", "@agent_running") == "")
         self.run_script(self.pane)
         self.assertEqual(self.option("-p", "@agent_pane"), "")
 
