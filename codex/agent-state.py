@@ -18,7 +18,7 @@ def tmux(*args):
     return subprocess.run(
         ["tmux", *args], check=True, stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL, text=True, timeout=2,
-    ).stdout.strip()
+    ).stdout.rstrip("\n")
 
 
 def set_option(pane, scope, option, value=None):
@@ -60,13 +60,12 @@ def sync(pane):
     if is_codex:
         set_option(pane, "-p", "@codex_managed", "1")
         set_option(pane, "-p", "@codex_title_known", "1" if known else None)
-        set_option(pane, "-p", "@codex_title_has_app", "1" if title_has_codex else None)
         set_option(pane, "-p", "@agent_pane", "1" if known else None)
         set_option(pane, "-p", "@agent_running_pane", "1" if known and state == "working" else None)
         refresh_window(pane)
     elif managed:
         for option in (
-            "@codex_managed", "@codex_title_known", "@codex_title_has_app",
+            "@codex_managed", "@codex_title_known",
             "@agent_pane", "@agent_running_pane",
         ):
             set_option(pane, "-p", option)
@@ -78,7 +77,7 @@ def install():
     candidate = "#{||:#{m/r:^(codex|node)$,#{pane_current_command}},#{@codex_managed}}"
     title_has_codex = "#{m/r:codex,#{pane_title}}"
     newly_identified = "#{&&:#{@codex_managed},#{!=:#{@codex_title_known},1}," + title_has_codex + "}"
-    left_codex_title = "#{&&:#{@codex_managed},#{==:#{@codex_title_has_app},1},#{!=:" + title_has_codex + ",1}}"
+    left_codex_title = "#{&&:#{@codex_managed},#{!=:" + title_has_codex + ",1}}"
     state_changed = "#{!=:#{@codex_title_state}," + STATE_FORMAT + "}"
     command_changed = "#{!=:#{@codex_command},#{pane_current_command}}"
     changed = "#{||:" + state_changed + ",#{||:" + command_changed + ",#{||:" + newly_identified + "," + left_codex_title + "}}}"

@@ -54,6 +54,13 @@ class AgentStateTest(unittest.TestCase):
         self.wait_for(lambda: self.tmux("display-message", "-p", "-t", target, "#{pane_title}") == text)
         self.wait_for(lambda: self.option("-p", "@codex_title_state", target) == state)
 
+    def test_install_handles_empty_pane_title(self):
+        self.tmux("select-pane", "-T", "", "-t", self.pane)
+        self.run_script("--install")
+        self.assertEqual(self.option("-p", "@agent_pane"), "")
+        self.title("codex | Ready project", "idle")
+        self.wait_for(lambda: self.option("-w", "@agent_window") == "1")
+
     def test_unrecognized_startup_title_waits_for_codex_title(self):
         self.assertEqual(self.option("-p", "@agent_pane"), "")
         self.title("codex | Ready project", "idle")
@@ -100,6 +107,11 @@ class AgentStateTest(unittest.TestCase):
     def test_exit_cleanup_runs_when_title_leaves_codex_without_state_change(self):
         self.title("codex | Ready project", "idle")
         self.tmux("select-pane", "-T", "shell", "-t", self.pane)
+        self.run_script(self.pane)
+        # Let the first title event settle while Codex is still alive.
+        time.sleep(0.4)
+        self.assertEqual(self.option("-p", "@codex_managed"), "1")
+        self.tmux("select-pane", "-T", "shell prompt", "-t", self.pane)
         self.tmux("respawn-pane", "-k", "-t", self.pane, "sleep 300")
         self.wait_for(lambda: self.option("-p", "@codex_managed") == "")
         self.wait_for(lambda: self.option("-w", "@agent_window") == "")
