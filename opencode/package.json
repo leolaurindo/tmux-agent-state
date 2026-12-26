@@ -1,0 +1,8 @@
+{
+  "name": "tmux-agent-state",
+  "type": "module",
+  "exports": {
+    ".": "./agent-state.js",
+    "./tui": "./tui.js"
+  }
+}

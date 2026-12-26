@@ -2,7 +2,7 @@ A tmux indicator for agent activity.
 
 It uses window-list styling to distinguish working from idle agents.
 - pi: reports pane state on `agent_start` and `agent_settled`, plus permission prompts from `pi-permission-system`.
-- opencode: reports pane state on `busy`, `retry` and `idle` session events, and highlights pending permission requests.
+- opencode V2: tracks the displayed session and its subagents in the terminal client, and highlights pending permissions/questions.
 - hax: uses its tmux BEL completion notification to apply the idle style silently.
 - Codex CLI: uses each TUI pane's native title to highlight idle agents and pending permissions/questions.
 - Claude Code: uses its hooks to report working, idle and pending permissions/questions.
@@ -24,9 +24,9 @@ printf '\nsource-file %s/hax/hax-agent-state.conf\n' "$HOME/.config/tmux-agent-s
 mkdir -p ~/.pi/agent/extensions 
 ln -sfn "$HOME/.config/tmux-agent-state/pi/agent-state.ts" ~/.pi/agent/extensions/agent-state.ts
 
-# for opencode
-mkdir -p ~/.config/opencode/plugins
-ln -sfn "$HOME/.config/tmux-agent-state/opencode/agent-state.js" ~/.config/opencode/plugins/agent-state.js
+# for opencode V2: add the following package path to `plugins` in
+# ~/.config/opencode/cli.json (use an absolute path with your home directory):
+# "/home/you/.config/tmux-agent-state/opencode"
 
 # for Codex CLI (requires python3 3.11+, ps and tmux pane-title-changed support)
 python3 codex/install.py
@@ -39,6 +39,17 @@ tmux source-file ~/.tmux.conf
 ```
 
 After the setup, configure the style (there's no default, you have to configure as you want).
+
+OpenCode V2 needs the CLI plugin configured above, not the old server-plugin
+symlink. It runs in each TUI pane, including when connected to a shared or remote
+server, and renders nothing. `mini` and noninteractive `run` do not load TUI plugins.
+For isolated router profiles, add the package to their `cli.json` too.
+To run the OpenCode integration tests:
+
+```sh
+npm install --prefix opencode --no-save --no-package-lock solid-js
+node --conditions=browser --test opencode/agent-state.test.js
+```
 
 ## Codex CLI
 
@@ -156,7 +167,8 @@ Remove the optional `source-file .../hax/hax-agent-state.conf` line too, if enab
 The repository checkout is kept under `~/projects/tmux-agent-state`; `~/.config/tmux-agent-state`
 is only its runtime symlink.
 
-Remove the pi and/or opencode symlinks:
+Remove the OpenCode package from `plugins` in `cli.json`, and remove the pi
+symlink (and the legacy OpenCode server symlink, if present):
 
 ```sh
 rm -f ~/.pi/agent/extensions/agent-state.ts
