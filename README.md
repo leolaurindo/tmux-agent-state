@@ -5,6 +5,7 @@ It uses window-list styling to distinguish working from idle agents.
 - opencode: reports pane state on `busy`, `retry` and `idle` session events, and highlights pending permission requests.
 - hax: uses its tmux BEL completion notification to apply the idle style silently.
 - Codex CLI: uses each TUI pane's native title to highlight idle agents and pending permissions/questions.
+- Claude Code: uses its hooks to report working, idle and pending permissions/questions.
 
 ## Setup
 
@@ -29,6 +30,9 @@ ln -sfn "$HOME/.config/tmux-agent-state/opencode/agent-state.js" ~/.config/openc
 
 # for Codex CLI (requires python3 3.11+, ps and tmux pane-title-changed support)
 python3 codex/install.py
+
+# for Claude Code (requires python3 and Claude Code 2.1.335+)
+python3 claude/install.py
 
 tmux source-file ~/.tmux.conf
 # restart pi, opencode and/or hax if they were running
@@ -100,6 +104,21 @@ Run the checks against temporary, isolated tmux servers:
 python3 -m unittest discover -s codex -p 'test_*.py' -v
 ```
 
+## Claude Code
+
+`python3 claude/install.py` merges the hooks from `claude/hooks.json` into
+`~/.claude/settings.json`, keeping your other settings and hooks. It also creates the
+`~/.config/tmux-agent-state` symlink and the `~/.tmux.conf` line if missing.
+Rerun it after `claude/hooks.json` changes.
+
+Limitations:
+
+- After you approve a permission, the pane stays idle until that tool finishes.
+- The pane is idle when Claude ends its turn, even with background tasks running.
+- A killed Claude can leave its last state on the pane.
+
+Run the checks with `python3 -m unittest discover -s claude -p 'test_*.py'`.
+
 ## Configure styling
 
 Styles are optional and apply only to window names in which the window contains at least one
@@ -143,6 +162,12 @@ Remove the pi and/or opencode symlinks:
 rm -f ~/.pi/agent/extensions/agent-state.ts
 rm -f ~/.config/opencode/plugins/agent-state.js
 tmux source-file ~/.tmux.conf
+```
+
+For Claude Code, close its sessions, then remove the hooks:
+
+```sh
+python3 claude/install.py --uninstall
 ```
 
 For Codex, remove its `source-file` line from `~/.tmux.conf` and unregister the
